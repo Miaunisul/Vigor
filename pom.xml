@@ -154,4 +154,35 @@
 		</plugins>
 	</build>
 
+    <profiles>
+        <profile>
+            <id>analise-estatica</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-pmd-plugin</artifactId>
+                        <version>3.28.0</version>
+                        <configuration>
+                            <targetJdk>${java.version}</targetJdk>
+                            <includeTests>false</includeTests>
+                            <linkXRef>false</linkXRef>
+                            <rulesets>
+                                <ruleset>config/pmd/ruleset.xml</ruleset>
+                            </rulesets>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>relatorio-pmd</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>pmd</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
