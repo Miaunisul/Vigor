@@ -25,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.beans.PropertyEditorSupport;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -88,7 +89,7 @@ public class TreinoController {
                 }
                 try {
                     setValue(LocalDate.parse(valor.strip()));
-                } catch (RuntimeException e) {
+                } catch (DateTimeParseException e) {
                     throw new IllegalArgumentException("Informe uma data válida.", e);
                 }
             }
