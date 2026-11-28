@@ -168,7 +168,9 @@ A única alteração de produção restringe a exceção capturada na conversão
 
 O [registro local](e03/execucao-local.txt) preserva os totais e a conclusão. Os [contadores JaCoCo](e03/cobertura-local.csv) são extraídos do XML da execução. A integração de desempenho usa o sufixo IT e é executada por seleção explícita, sem acrescentar testes ignorados ao ciclo funcional padrão.
 
-A execução da CI correspondente ao PR é conferida separadamente nas verificações do GitHub. Os resultados de desempenho deste relatório pertencem ao Windows local descrito acima.
+A [CI #115](https://github.com/Miaunisul/Vigor/actions/runs/46197547886), em 28/11/2026, avaliou o commit `89b8e1095cf68064f19bc307ceae1a03673f9715` do [PR #65](https://github.com/Miaunisul/Vigor/pull/65). Foram aprovados os 327 testes, sem falhas, erros ou ignorados, e o gate JaCoCo de 75% de instruções. O XML publicado pelo PMD confirmou 30 avisos e zero erros de análise/configuração. Os artefatos têm retenção até 12/12/2026. [Relatório PMD](https://github.com/Miaunisul/Vigor/actions/runs/46197547886/artifacts/15283159953) · [Relatório JaCoCo](https://github.com/Miaunisul/Vigor/actions/runs/46197547886/artifacts/15283549035)
+
+Os resultados de desempenho deste relatório pertencem ao Windows local descrito acima. A execução optativa de desempenho não faz parte da suíte funcional executada na CI.
 
 ## Reprodução
 
