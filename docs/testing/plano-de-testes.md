@@ -145,10 +145,10 @@ Os casos descrevem procedimentos e resultados esperados. A situação de cada ca
 
 ### CT10 — Consulta de treinos por membro
 
-- **Status:** Planejado.
+- **Status:** Parcialmente verificado em M09; controller, serviço e renderização passaram nos testes focados. A execução PostgreSQL aguarda `DB_PASSWORD`.
 - **RF/CA:** RF07; CA20.
 - **Pré-condições:** Funcionário autenticado; existe um membro com um treino previamente cadastrado (por CT09 ou preparação de dados), e os valores armazenados de tipo, descrição, duração em minutos, data de início e membro associado são conhecidos para comparação. Para verificar a consulta sem resultados, existe também outro membro sem treinos.
-- **Passos:** Consultar os treinos do membro com o treino conhecido e comparar cada detalhe apresentado com os valores armazenados: tipo, descrição, duração, data de início e membro associado. Em execução separada, consultar o membro sem treinos.
+- **Passos:** Selecionar um membro com treino e comparar cada detalhe apresentado com os valores armazenados: tipo, descrição, duração, data de início e membro associado. Repetir para outro membro com treinos e conferir que nenhum registro do primeiro aparece. Em execução separada, consultar um membro sem treinos. Confirmar que busca e paginação mantêm o membro selecionado.
 - **Resultado esperado:** A consulta apresenta somente os treinos associados ao membro consultado, e tipo, descrição, duração, data de início e membro de cada treino apresentado correspondem aos valores efetivamente armazenados. Para o membro sem treinos, o sistema informa que não há treinos cadastrados.
 
 ### CT11 — Registro de pagamento válido
@@ -173,7 +173,7 @@ Os casos descrevem procedimentos e resultados esperados. A situação de cada ca
 
 ### CT13 — Consulta do histórico com atividades
 
-- **Status:** Planejado.
+- **Status:** Parcialmente verificado em M09; controller, serviço e renderização passaram nos testes focados. A execução PostgreSQL aguarda `DB_PASSWORD`.
 - **RF/CA:** RF09; CA14. **Regras:** RN14, RN15, RN16 e RN17.
 - **Pré-condições:** Funcionário autenticado; dados de atividades e cadastros de membros e funcionários disponibilizados por procedimentos técnicos documentados; atividades associadas a membros distintos.
 - **Passos:** 1. Conferir cada registro de atividade disponibilizado: verificar identificador presente e único; presença do membro, atividade, data, tempo de execução e funcionário responsável; nome da atividade não vazio nem composto apenas por espaços; data válida; tempo de execução inteiro positivo em minutos. 2. Conferir que as referências de cada atividade correspondem a membro e funcionário existentes nos dados disponibilizados, sem pressupor nome físico de atributo ou coluna. 3. Consultar o histórico de cada membro selecionado e comparar os resultados com os registros armazenados, incluindo atividade, data e tempo de execução.
@@ -181,11 +181,20 @@ Os casos descrevem procedimentos e resultados esperados. A situação de cada ca
 
 ### CT14 — Consulta do histórico sem atividades
 
-- **Status:** Planejado.
+- **Status:** Parcialmente verificado em M09; renderização e serviço foram exercitados. A execução PostgreSQL aguarda `DB_PASSWORD`.
 - **RF/CA:** RF09; CA22.
 - **Pré-condições:** Funcionário autenticado; existe membro sem atividades carregadas.
 - **Passos:** Consultar o histórico desse membro.
 - **Resultado esperado:** O sistema informa a ausência de atividades para o membro consultado.
+
+### CT22 — Seleção e validação da referência de membro em treinos e histórico
+
+- **Status:** Parcialmente verificado em M09; testes focados de controller, serviço e template passaram. Os testes PostgreSQL estão implementados e aguardam `DB_PASSWORD` para execução.
+- **RF/CA:** RF07, RF09; CA30.
+- **Pré-condições:** Existem dois membros distintos, registros de treino e de histórico associados a pelo menos um deles e um membro sem registros. Para a verificação no banco, usar PostgreSQL real.
+- **Passos:** Para cada consulta, enviar a referência ausente, em formato inválido, zero ou negativa e positiva sem membro correspondente. Confirmar a mensagem específica, a preservação dos filtros e que nenhum registro é apresentado. Depois consultar cada membro existente com registros e o membro existente sem registros, comparando os IDs e associações com o banco.
+- **Resultado esperado:** Ausência de seleção, formato inválido, membro inexistente, membro existente sem registros e membro existente com registros são estados distintos. Só a consulta de membro existente executa a busca; ela retorna exclusivamente registros associados ao membro selecionado.
+- **Testes relacionados:** `TreinoControllerTest`, `TreinoTemplateRenderingTest`, `TreinoServiceTest`, `TreinoPostgresIntegrationTest`, `AtividadeTemplateRenderingTest`, `HistoricoAtividadeServiceTest` e `HistoricoAtividadePostgresIntegrationTest`.
 
 ### CT15 — Login válido e proteção por hash da senha
 
@@ -246,6 +255,40 @@ Os casos descrevem procedimentos e resultados esperados. A situação de cada ca
 - **Resultado esperado:** O mesmo pagamento permanece disponível, com ID, vínculo, valor, data e status preservados.
 - **Limite:** Este caso não verifica persistência após reinício das demais entidades.
 
+### CT23 — Carga técnica válida do histórico
+
+- **Status:** Executado com sucesso pelos testes de integração com PostgreSQL — EV27.
+- **RF/CA:** RF09, como preparação dos dados; CA28. **RN:** RN14, RN15, RN16.
+- **Pré-condições:** PostgreSQL configurado; membro e funcionário existentes, criados no próprio teste, sem IDs fixos; uma atividade válida previamente registrada.
+- **Passos:** 1. Incluir pelo procedimento técnico de carga uma atividade com membro e funcionário existentes, nome preenchido, data válida e tempo inteiro positivo. 2. Contar os registros de `historico_atividades` antes e depois da inclusão. 3. Ler o registro gravado no PostgreSQL e conferir ID, membro, funcionário, nome, data e tempo. 4. Consultar o histórico do membro e localizar a atividade.
+- **Resultado esperado:** A atividade é persistida com identificador gerado automaticamente, vínculos corretos com o membro e o funcionário responsável e os dados informados. A atividade aparece na consulta do histórico do membro correspondente.
+- **Testes:** `CargaHistoricoAtividadePostgresIntegrationTest`: `cargaValidaPersisteAtividadeComIdGeradoEVinculosCorretos` e `cargaValidaFicaDisponivelNoHistoricoDoMembro`.
+- **Limite:** A execução válida pelo runner do perfil `carga-historico` não foi registrada no banco local, que não possuía membros nem funcionários. Procedimento descrito em [carga-tecnica-historico.md](../architecture/database/carga-tecnica-historico.md).
+
+### CT24 — Rejeição de dados inválidos na carga técnica do histórico
+
+- **Status:** Executado com sucesso pelos testes de integração com PostgreSQL — EV27; execução do procedimento com membro inexistente registrada em EV28.
+- **RF/CA:** RF09, como preparação dos dados; CA29. **RN:** RN14, RN15, RN16, RN21. **RNF:** RNF04.
+- **Pré-condições:** As mesmas do CT23, incluindo uma atividade válida existente.
+- **Passos:** Em tentativas separadas, mantendo os demais campos válidos, incluir pelo procedimento técnico de carga uma atividade:
+  1. sem membro;
+  2. com membro inexistente;
+  3. sem funcionário responsável;
+  4. com funcionário inexistente;
+  5. sem nome;
+  6. com nome vazio;
+  7. com nome somente com espaços;
+  8. sem data;
+  9. com data inválida;
+  10. sem tempo de execução;
+  11. com tempo não inteiro;
+  12. com tempo igual a zero;
+  13. com tempo negativo.
+
+  Antes e depois de cada tentativa, contar os registros e ler a atividade válida existente.
+- **Resultado esperado:** Cada tentativa é rejeitada com mensagem que identifica o problema. Nenhum registro é incluído, e a atividade válida existente permanece inalterada.
+- **Testes:** `CargaHistoricoAtividadePostgresIntegrationTest`, um teste por condição, de `rejeitaCargaSemMembro` a `rejeitaCargaComTempoNegativo`. A conversão de datas e tempos inválidos também é verificada em `CargaHistoricoAtividadeServiceTest`.
+
 ## 4. Verificações planejadas de requisitos não funcionais
 
 As verificações abaixo complementam os CT funcionais, sem receber identificadores CT na matriz. A situação individual distingue planejamento e verificação parcial. Seus resultados deverão ser registrados em `docs/testing/evidencias.md`.
@@ -253,10 +296,10 @@ As verificações abaixo complementam os CT funcionais, sem receber identificado
 | ID | Requisito | Procedimento e resultado esperado | Status |
 |---|---|---|---|
 | VN01 | RNF01 | Usar CT15 e CT16 para verificar autenticação, bloqueio de acesso e senha armazenada por hash apropriado; não expor credenciais nas evidências. | Planejado |
-| VN02 | RNF02 | Registrar ambiente, volume de dados, tempos observados nas consultas e ocorrência de travamentos/timeouts, sem presumir limite numérico. | Planejado |
+| VN02 | RNF02 | Registrar ambiente, volume de dados, tempos observados nas consultas e ocorrência de travamentos/timeouts, sem presumir limite numérico. | Medições executadas nos volumes e condições da E03. Ver [relatório](relatorio-e03.md). |
 | VN03 | RNF03 | Avaliar fluxos principais quanto a campos identificados, obrigatoriedade, clareza das mensagens e navegação; registrar dificuldades. | Planejado |
 | VN04 | RNF04 | Verificar rejeição de dados inválidos e integridade pelos CT funcionais. CT11 verifica a gravação de pagamento; CT17 verifica membros após reinício; CT21 verifica pagamentos após reinício. Não estender esses resultados às demais entidades. | Parcialmente verificado; ver evidências específicas. |
-| VN05 | RNF05 | Revisar separação de apresentação, regras de negócio e persistência; registrar análise estática e resultado do quality gate adotado. | Planejado |
+| VN05 | RNF05 | Revisar separação de apresentação, regras de negócio e persistência; registrar análise estática e resultado do quality gate adotado. | Revisão e PMD executados na E03. Uma correção verificada e 30 avisos registrados. Ver [relatório](relatorio-e03.md). |
 | VN06 | RNF06 | Executar `./mvnw clean verify`, conferir testes executados e ignorados, relatório JaCoCo e limite mínimo de 75% de instruções. Conferir separadamente a execução na CI. | Validação local da D05 registrada em EV21–EV23; CI da D05 verificada na execução 44972713889: 238 testes sem falhas, erros ou ignorados, limite JaCoCo aprovado e relatório publicado. Referência em evidencias.md. |
 
 ## 5. Cobertura e rastreabilidade
@@ -268,17 +311,18 @@ As verificações abaixo complementam os CT funcionais, sem receber identificado
 | RF04: CA07, CA17, CA18, CA24, CA26 | CT07 — verifica a atualização de membros e reutiliza variações de entrada dos CT02–CT04, que tratam do cadastro. |
 | RF05: CA08, CA19 | CT08 |
 | RF06: CA09, CA10, CA21 | CT09 |
-| RF07: CA20 | CT10 |
+| RF07: CA20, CA30 | CT10, CT22 |
 | RF08: CA11, CA12, CA27 | CT11, CT12 |
-| RF09: CA14, CA22 | CT13, CT14 |
+| RF09: CA14, CA22, CA30 | CT13, CT14, CT22 |
 | RF01: CA15, CA16, CA23 | CT15, CT16 |
 | RNF01 a RNF06 | VN01 a VN06; CT15, CT16, CT17 e CT21 complementam conforme indicado |
 | RF10: CA31, CA32, CA33, CA34 | CT18, CT19, CT20 |
 | RF08, RF10 e RNF04 / CA25: pagamentos após reinício | CT21 |
-| RF09 / CA28, CA29: preparação técnica do histórico | Caso específico pendente de definição e vínculo. |
-| RF07 e RF09 / CA30: referência inválida na consulta | Caso específico pendente de definição e vínculo. |
+| RF09 / CA28, CA29: preparação técnica do histórico | CT23, CT24 |
+| RF07 e RF09 / CA30: seleção ausente ou referência inválida na consulta | CT22 |
+O CA13 permanece fora do escopo de registro pela interface. Os identificadores CT01 a CT24 estão definidos neste plano. CT13 e CT14 tratam das consultas do histórico; CT22 cobre o CA30 e CT23/CT24 cobrem a carga técnica dos CA28/CA29, executada conforme EV27/EV28. A situação de cada CT deve seguir seus registros de execução e limitações.
 
-O CA13 permanece fora do escopo de registro pela interface. Os identificadores CT01 a CT21 estão definidos neste plano. CT13 e CT14 tratam das consultas do histórico; não comprovam integralmente os CA28–CA30. A definição dos casos específicos desses critérios permanece como acompanhamento da D04. A situação de cada CT deve seguir seus registros de execução e limitações.
+Na task L03, os casos específicos dos CA28 e CA29 foram definidos como CT23 e CT24 e executados conforme EV27 e EV28. O CT22 da M09 está integrado nesta branch e cobre o CA30.
 
 ## 6. Tipos de teste
 
@@ -427,6 +471,5 @@ Este documento representa o planejamento dos cenários. A execução automatizad
 - Registrar as evidências ainda pendentes de testes funcionais, usabilidade e outras execuções de CI.
 - Relacionar cada integrante às funcionalidades e aos respectivos arquivos de teste.
 - Concluir a associação e a execução integral dos CT11, CT12 e CT18–CT21, respeitando as verificações parciais já registradas.
-- Definir e vincular os casos específicos dos CA28–CA30 na tarefa de acompanhamento da rastreabilidade.
-
+- Registrar os casos específicos e as evidências dos CA28, CA29 e CA30: CT23/CT24 (L03) e CT22 (M09), respectivamente; as execuções da L03 constam em EV27/EV28 e a validação PostgreSQL de M09 nesta integração.
 A validação local após o merge e a execução da CI da D05 foram concluídas com 238 testes, sem falhas, erros ou testes ignorados, e aprovação do limite automático de 75% de cobertura de instruções. O relatório JaCoCo foi publicado na execução [44972713889](https://github.com/Miaunisul/Vigor/actions/runs/44972713889). Os resultados e links estão registrados em `evidencias.md`.
