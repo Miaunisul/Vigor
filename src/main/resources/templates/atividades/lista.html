@@ -21,8 +21,13 @@
                 <h1>Atividades</h1>
                 <p class="subtitulo">Consulte o histórico de atividades realizadas pelos membros.</p>
             </div>
+            <a class="botao botao-primario" th:href="@{/atividades/nova}">
+                <span aria-hidden="true">+</span> Registrar atividade
+            </a>
         </div>
 
+        <div class="aviso aviso-sucesso" role="status"
+             th:if="${sucesso != null}" th:text="${sucesso}"></div>
         <div class="aviso aviso-erro" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
 
         <section class="painel consulta-atividades" aria-labelledby="titulo-consulta">
@@ -35,7 +40,8 @@
                 </div>
                 <div class="campo campo-selecao">
                     <label for="membroId">Membro selecionado</label>
-                    <select id="membroId" name="membroId">
+                    <select id="membroId" name="membroId"
+                            onchange="this.form.requestSubmit()">
                         <option value="" th:selected="${membroSelecionadoId == null and #strings.isEmpty(membroIdInformado)}">
                             Selecione um membro
                         </option>
@@ -99,6 +105,14 @@
                     </tbody>
                 </table>
             </div>
+            <nav class="paginacao-atividades" aria-label="Paginação do histórico"
+                 th:if="${totalPaginas > 1}">
+                <a th:if="${paginaAtual > 0}"
+                   th:href="@{/atividades(membroId=${membroSelecionadoId},q=${busca},dataInicial=${dataInicial},dataFinal=${dataFinal},pagina=${paginaAtual - 1})}">Anterior</a>
+                <span th:text="|Página ${paginaAtual + 1} de ${totalPaginas}|">Página 1 de 2</span>
+                <a th:if="${paginaAtual + 1 < totalPaginas}"
+                   th:href="@{/atividades(membroId=${membroSelecionadoId},q=${busca},dataInicial=${dataInicial},dataFinal=${dataFinal},pagina=${paginaAtual + 1})}">Próxima</a>
+            </nav>
         </section>
         <p class="nota-historico">O histórico é ordenado da atividade mais recente para a mais antiga.</p>
     </main>

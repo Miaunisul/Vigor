@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar atividade | VIGOR</title>
+    <link rel="stylesheet" th:href="@{/css/pagamentos.css}">
+    <link rel="stylesheet" th:href="@{/css/atividades.css}">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+<aside th:replace="~{pagamentos/lista :: menuPagamentos}"></aside>
+
+<div class="area-principal">
+    <header th:replace="~{pagamentos/lista :: cabecalhoModulo('Atividades')}"></header>
+
+    <main id="conteudo" class="conteudo">
+        <a class="voltar" th:href="@{/atividades}">
+            <span aria-hidden="true">←</span> Voltar para atividades
+        </a>
+
+        <div class="cabecalho">
+            <div>
+                <h1>Registrar atividade</h1>
+                <p class="subtitulo">Registre uma atividade realizada e o tempo de execução.</p>
+            </div>
+        </div>
+
+        <section class="painel" aria-labelledby="titulo-dados-atividade">
+            <h2 id="titulo-dados-atividade">Dados da atividade</h2>
+            <p class="ajuda">Campos com * são obrigatórios.</p>
+
+            <form class="formulario formulario-atividade"
+                  method="post"
+                  th:action="@{/atividades/nova}"
+                  th:object="${atividadeForm}">
+                <div class="aviso aviso-erro" role="alert"
+                     th:if="${#fields.hasAnyErrors()}">
+                    <p>Não foi possível salvar. Confira os campos indicados abaixo.</p>
+                    <ul th:if="${#fields.hasGlobalErrors()}">
+                        <li th:each="mensagem : ${#fields.globalErrors()}"
+                            th:text="${mensagem}"></li>
+                    </ul>
+                </div>
+
+                <div class="aviso aviso-neutro" th:if="${#lists.isEmpty(membros)}">
+                    Não há membros disponíveis.
+                    <a th:href="@{/membros/novo}">Cadastre um membro</a>
+                    antes de registrar uma atividade.
+                </div>
+
+                <div class="grade">
+                    <div class="campo">
+                        <label for="membroId">Membro *</label>
+                        <select id="membroId"
+                                th:field="*{membroId}"
+                                th:errorclass="campo-invalido"
+                                th:attr="aria-invalid=${#fields.hasErrors('membroId')}"
+                                aria-describedby="ajuda-membro erro-membro"
+                                required>
+                            <option value="">Selecione um membro</option>
+                            <option th:each="membro : ${membros}"
+                                    th:value="${membro.id}"
+                                    th:text="${membro.nome + ' — ID ' + membro.id}"></option>
+                        </select>
+                        <p id="ajuda-membro" class="ajuda">Selecione quem realizou a atividade.</p>
+                        <p id="erro-membro" class="erro-campo"
+                           th:if="${#fields.hasErrors('membroId')}"
+                           th:errors="*{membroId}"></p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="atividade">Nome da atividade *</label>
+                        <input id="atividade" type="text"
+                               th:field="*{atividade}"
+                               th:errorclass="campo-invalido"
+                               th:attr="aria-invalid=${#fields.hasErrors('atividade')}"
+                               aria-describedby="erro-atividade"
+                               autocomplete="off" required>
+                        <p id="erro-atividade" class="erro-campo"
+                           th:if="${#fields.hasErrors('atividade')}"
+                           th:errors="*{atividade}"></p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="dataAtividade">Data *</label>
+                        <input id="dataAtividade" type="date"
+                               th:field="*{dataAtividade}"
+                               th:errorclass="campo-invalido"
+                               th:attr="aria-invalid=${#fields.hasErrors('dataAtividade')}"
+                               aria-describedby="ajuda-data erro-data"
+                               required>
+                        <p id="ajuda-data" class="ajuda">Data em que a atividade foi realizada.</p>
+                        <p id="erro-data" class="erro-campo"
+                           th:if="${#fields.hasErrors('dataAtividade')}"
+                           th:errors="*{dataAtividade}"></p>
+                    </div>
+
+                    <div class="campo">
+                        <label for="tempoExecucaoMinutos">Tempo de execução em minutos *</label>
+                        <input id="tempoExecucaoMinutos" type="number"
+                               th:field="*{tempoExecucaoMinutos}"
+                               th:errorclass="campo-invalido"
+                               th:attr="aria-invalid=${#fields.hasErrors('tempoExecucaoMinutos')}"
+                               min="1" step="1" inputmode="numeric"
+                               aria-describedby="ajuda-tempo erro-tempo" required>
+                        <p id="ajuda-tempo" class="ajuda">Informe o tempo total da atividade.</p>
+                        <p id="erro-tempo" class="erro-campo"
+                           th:if="${#fields.hasErrors('tempoExecucaoMinutos')}"
+                           th:errors="*{tempoExecucaoMinutos}"></p>
+                    </div>
+
+                    <div class="campo linha-inteira">
+                        <label for="funcionarioResponsavel">Funcionário responsável</label>
+                        <input id="funcionarioResponsavel" type="text"
+                               th:value="${funcionarioResponsavelNome}" readonly>
+                        <p class="ajuda">Preenchido automaticamente com o funcionário conectado. Não pode ser alterado.</p>
+                    </div>
+                </div>
+
+                <div class="acoes">
+                    <a class="botao botao-secundario" th:href="@{/atividades}">Cancelar</a>
+                    <button class="botao botao-primario" type="submit"
+                            th:disabled="${#lists.isEmpty(membros)}">Salvar atividade</button>
+                </div>
+            </form>
+        </section>
+        <p class="nota-historico">O registro ficará vinculado ao membro e ao funcionário responsável.</p>
+    </main>
+</div>
+</body>
+</html>
