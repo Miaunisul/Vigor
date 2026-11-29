@@ -24,6 +24,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -215,7 +216,8 @@ class AtividadeControllerPostgresIntegrationTest {
         var historico = cliente.get(destino);
         assertEquals(200, historico.statusCode());
         assertTrue(historico.body().contains(descricao));
-        assertTrue(historico.body().contains("12/11/2026"));
+        assertTrue(historico.body().contains(
+                DATA_INICIAL.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
         assertTrue(historico.body().contains(funcionario.getNome()));
         assertTrue(historico.body().contains("Atividade registrada com sucesso."));
 

@@ -56,7 +56,11 @@ final class FuncionarioHttpTestClient implements AutoCloseable {
     }
 
     HttpResponse<String> get(String caminho) throws IOException, InterruptedException {
-        HttpRequest requisicao = HttpRequest.newBuilder(URI.create(origem + caminho))
+        URI destino = URI.create(caminho);
+        if (!destino.isAbsolute()) {
+            destino = URI.create(origem).resolve(destino);
+        }
+        HttpRequest requisicao = HttpRequest.newBuilder(destino)
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();
