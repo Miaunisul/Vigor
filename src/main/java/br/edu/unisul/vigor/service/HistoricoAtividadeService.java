@@ -13,6 +13,8 @@ import jakarta.validation.Validator;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,6 +85,32 @@ public class HistoricoAtividadeService {
     @Transactional(readOnly = true)
     public List<HistoricoAtividade> consultar(
             Long membroId, String busca, LocalDate dataInicial, LocalDate dataFinal) {
+        return historicoAtividadeRepository.findAll(
+                criarFiltros(membroId, busca, dataInicial, dataFinal));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<HistoricoAtividade> consultarPaginado(
+            Long membroId,
+            String busca,
+            LocalDate dataInicial,
+            LocalDate dataFinal,
+            Pageable pageable) {
+        if (pageable == null) {
+            throw new IllegalArgumentException("A página solicitada é obrigatória.");
+        }
+        return historicoAtividadeRepository.findAll(
+                criarFiltros(membroId, busca, dataInicial, dataFinal), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean possuiAtividadesPorMembro(Long membroId) {
+        validarMembroParaConsulta(membroId);
+        return historicoAtividadeRepository.existsByMembro_Id(membroId);
+    }
+
+    private Specification<HistoricoAtividade> criarFiltros(
+            Long membroId, String busca, LocalDate dataInicial, LocalDate dataFinal) {
         validarMembroParaConsulta(membroId);
         if (dataInicial != null && dataFinal != null && dataInicial.isAfter(dataFinal)) {
             throw new IllegalArgumentException(
@@ -93,7 +121,7 @@ public class HistoricoAtividadeService {
         String cpfNormalizado = CpfUtils.normalizar(termo);
         String cpf = cpfNormalizado == null ? "" : cpfNormalizado.replaceAll("\\D", "");
         String termoMinusculo = termo.toLowerCase(Locale.ROOT);
-        Specification<HistoricoAtividade> filtros = (root, query, construtor) -> {
+        return (root, query, construtor) -> {
             List<Predicate> predicados = new ArrayList<>();
             Join<HistoricoAtividade, Membro> membro = root.join("membro", JoinType.INNER);
             predicados.add(construtor.equal(membro.get("id"), membroId));
@@ -117,12 +145,13 @@ public class HistoricoAtividadeService {
                         root.<LocalDate>get("dataAtividade"), dataFinal));
             }
 
-            query.orderBy(
-                    construtor.desc(root.get("dataAtividade")),
-                    construtor.desc(root.get("id")));
+            if (!Long.class.equals(query.getResultType())) {
+                query.orderBy(
+                        construtor.desc(root.get("dataAtividade")),
+                        construtor.desc(root.get("id")));
+            }
             return construtor.and(predicados.toArray(Predicate[]::new));
         };
-        return historicoAtividadeRepository.findAll(filtros);
     }
 
     private void validarMembroParaConsulta(Long membroId) {

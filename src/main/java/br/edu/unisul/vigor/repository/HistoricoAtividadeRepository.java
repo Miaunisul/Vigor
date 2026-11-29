@@ -1,6 +1,8 @@
 package br.edu.unisul.vigor.repository;
 
 import br.edu.unisul.vigor.model.HistoricoAtividade;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -23,6 +25,11 @@ public interface HistoricoAtividadeRepository extends
     @Override
     @EntityGraph(attributePaths = {"membro", "funcionarioResponsavel"})
     List<HistoricoAtividade> findAll(Specification<HistoricoAtividade> specification);
+
+    @Override
+    @EntityGraph(attributePaths = {"membro", "funcionarioResponsavel"})
+    Page<HistoricoAtividade> findAll(
+            Specification<HistoricoAtividade> specification, Pageable pageable);
 
     boolean existsByMembro_Id(Long membroId);
 }
