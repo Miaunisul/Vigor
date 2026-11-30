@@ -2,7 +2,7 @@
 
 Aplicação acadêmica da A3 de Gestão e Qualidade de Software da UNISUL. O VIGOR reúne gestão de membros, treinos e pagamentos, autenticação de funcionários e consulta do histórico de atividades em uma aplicação web com persistência PostgreSQL.
 
-Esta branch inclui a implementação da Issue #35 (M08): login de funcionários com Spring Security e BCrypt, proteção das rotas administrativas e consulta filtrada do histórico de atividades.
+As implementações e validações realizadas estão documentadas nas seções abaixo, com referências aos PRs, testes e relatórios correspondentes.
 
 ## Objetivo e atores
 
@@ -38,7 +38,7 @@ Os cinco modelos JPA, seus repositórios e as migrations V1 a V5 estão presente
 
 ## Requisitos funcionais e regras de negócio
 
-Os requisitos oficiais estão em [requisitos.md](docs/requirements/requisitos.md), com regras em [regras-de-negocio.md](docs/requirements/regras-de-negocio.md) e critérios em [criterios-de-aceite.md](docs/requirements/criterios-de-aceite.md). Todos os RF01–RF09 fazem parte do escopo final aprovado nos documentos; o status da implementação web é o descrito acima.
+Os requisitos oficiais estão em [requisitos.md](docs/requirements/requisitos.md), com regras em [regras-de-negocio.md](docs/requirements/regras-de-negocio.md) e critérios em [criterios-de-aceite.md](docs/requirements/criterios-de-aceite.md). Todos os RF01–RF10 fazem parte do escopo final aprovado nos documentos; o status da implementação web é o descrito acima.
 
 | ID | Requisito funcional oficial | Regras relacionadas | Situação resumida |
 |---|---|---|---|
@@ -51,6 +51,7 @@ Os requisitos oficiais estão em [requisitos.md](docs/requirements/requisitos.md
 | RF07 | Consultar treinos | RN07–RN09 | Listagem web consulta somente os treinos do membro selecionado. |
 | RF08 | Registrar pagamentos | RN10–RN13 | Cadastro e consulta disponíveis na interface para pagamentos recebidos (PAGO). |
 | RF09 | Consultar histórico de atividades | RN14–RN17 | Tela disponível com filtros por membro, busca por nome/CPF e período; sem cadastro manual de atividades. |
+| RF10 | Consultar pagamentos | RN10 quanto à associação dos registros consultados | Listagem geral e consulta por membro, com verificações registradas na documentação de testes. |
 
 As regras gerais também incluem RN21, que impede persistir dados inválidos ou referências inexistentes e exige preservar dados válidos em operações rejeitadas. A regra de CPF inclui normalização, dígitos verificadores válidos, rejeição de sequências repetidas e unicidade após normalização. Pagamentos representam somente valores recebidos: não há contas a receber nem status pendentes.
 
@@ -59,10 +60,10 @@ As regras gerais também incluem RN21, que impede persistir dados inválidos ou 
 | ID | Critério oficial | Estado e verificação configurada |
 |---|---|---|
 | RNF01 | Segurança: acesso a funcionários autenticados e senhas com hash apropriado. | Spring Security protege as rotas internas; BCrypt valida as credenciais; CSRF permanece habilitado nos formulários POST. |
-| RNF02 | Desempenho sem travamentos/timeouts no ambiente de teste, com tempos observados. | Não há limite numérico definido; medições de desempenho ainda precisam ser registradas. |
-| RNF03 | Usabilidade e mensagens claras. | Formulário de membro possui validações; avaliação de usabilidade permanece pendente. |
+| RNF02 | Desempenho sem travamentos/timeouts no ambiente de teste, com tempos observados. | Medições de desempenho registradas no [relatório E03](docs/testing/relatorio-e03.md), com ambiente, volumes e tempos observados. Não há meta numérica de tempo definida; a avaliação não inclui carga concorrente. |
+| RNF03 | Usabilidade e mensagens claras. | Verificações dos percursos principais registradas no [relatório E02](docs/testing/relatorio-e02.md). A avaliação permanece parcial, com limitações de acessibilidade, navegadores e tamanhos de tela descritas no relatório. |
 | RNF04 | Persistência PostgreSQL e integridade dos dados. | PostgreSQL, Flyway, validações de aplicação e constraints estão implementados; consulte as evidências e limitações em [evidencias.md](docs/testing/evidencias.md). |
-| RNF05 | Manutenibilidade por separação de responsabilidades e análise estática. | Código organizado em pacotes de controller, service, repository, model e validation. Não foi identificada ferramenta de análise estática configurada no pom.xml; seu uso e resultado não estão comprovados. |
+| RNF05 | Manutenibilidade por separação de responsabilidades e análise estática. | Separação de responsabilidades revisada e análise estática com PMD registrada no [relatório E03](docs/testing/relatorio-e03.md). Após uma correção, permaneceram 30 avisos, sem erros de análise/configuração. Os avisos não constituem um gate bloqueante por quantidade. |
 | RNF06 | Testes Maven, cobertura JaCoCo e CI. | Testes, relatório JaCoCo, gate de instruções e workflow GitHub Actions configurados. |
 
 A avaliação exige cobertura mínima de **75% de instruções**. O quality gate JaCoCo aplica esse limite ao bundle do projeto durante verify; não existe limite configurado para branches.
@@ -229,9 +230,15 @@ Os testes e a cobertura da implementação M07 estão registrados em [relatorio-
 
 ## Integração contínua
 
-O workflow [ci.yml](.github/workflows/ci.yml), chamado CI - VIGOR, roda em push para feat/**, develop e main, e em Pull Requests destinados a develop ou main. Usa Ubuntu, Java 21 (Temurin), serviço PostgreSQL postgres:18, credencial CI_DB_PASSWORD armazenada como secret e executa mvn --batch-mode --no-transfer-progress clean verify. O JaCoCo exige pelo menos 75% de instruções; o relatório é publicado como artefato relatorio-jacoco.
+O workflow [ci.yml](.github/workflows/ci.yml), chamado CI - VIGOR, roda em push para feat/**, develop e main, e em Pull Requests destinados a develop ou main. Usa Ubuntu, Java 21 (Temurin), serviço PostgreSQL postgres:18, credencial CI_DB_PASSWORD armazenada como secret e executa mvn --batch-mode --no-transfer-progress -Panalise-estatica clean verify. O JaCoCo exige pelo menos 75% de instruções; o relatório é publicado como artefato relatorio-jacoco.
 
 A evidência histórica registrada para o run # 27, em 10/11/2026, relata 37 testes, PostgreSQL 18.6, execução da V1 e aprovação do gate. Essa execução antecede a implementação descrita neste README e não representa o resultado de validação desta branch.
+
+A CI também gera e publica o relatório PMD no artefato `relatorio-pmd`. O [relatório E03](docs/testing/relatorio-e03.md) registra a análise estática, os resultados de desempenho e a [execução #115](https://github.com/Miaunisul/Vigor/actions/runs/46197547886), com 327 testes aprovados e aprovação do limite JaCoCo.
+
+A execução #119 na `main`, referente ao commit `7aeffb8`, após o PR #66, registrou 327 testes, zero falhas, zero erros e zero ignorados, com `BUILD SUCCESS`, aprovação do limite JaCoCo e geração do relatório PMD. Esses resultados correspondem à execução identificada e não comprovam alterações posteriores.
+
+O gate JaCoCo exige pelo menos 75% de cobertura de instruções. A aprovação desse gate não significa que todos os avisos do PMD foram resolvidos.
 
 ## Estrutura do repositório
 
@@ -292,18 +299,18 @@ As tabelas desta seção serão atualizadas à medida que novas tarefas forem at
 | Integrante | Responsabilidades | Issues relacionadas |
 |---|---|---|
 | Millena Ferreira Rodrigues | Documentação de arquitetura e banco de dados, consolidação do README, persistência PostgreSQL e implementação das interfaces de membros, treinos, login e histórico. | M01 (#13), M02 (#14), M03 (auditoria dos casos de teste, compartilhada com Maria Eduarda), M04 (#23), M05 (#24), M06 (#30), M07 (#32), e M08 (#35). |
-| Maria Eduarda Souza dos Santos Ferreira | Requisitos, regras de negócio, critérios de aceitação, protótipo Figma, auditoria documental dos casos de teste e implementação da interface de registro e consulta de pagamentos, com testes e documentação correspondentes. | D01 (#11), D02 (#12), D03 (#27), D04 (#33), D05 (#34) e participação na M03. |
-| Emely Santos da Silveira | Validação integrada de CPF pelo fluxo HTTP e PostgreSQL; revisão final dos testes, evidências, cobertura e documentação consolidada por Maria Eduarda. | E01 (#28) e E02 (#36). |
-| Luan Milian Martins | Revisão dos relacionamentos e consultas do banco; validação da persistência de treinos, pagamentos e histórico. | L01 (#29) e L02 (#31). |
+| Maria Eduarda Souza dos Santos Ferreira | Requisitos, regras de negócio, critérios de aceitação, protótipo Figma, auditoria documental dos casos de teste e implementação da interface de registro e consulta de pagamentos, com testes e documentação correspondentes, Consolidação da documentação e da rastreabilidade da entrega final. | D01 (#11), D02 (#12), D03 (#27), D04 (#33), D05 (#34), D06 (#50), D07 (#62) e participação na M03. |
+| Emely Santos da Silveira | Validação integrada de CPF pelo fluxo HTTP e PostgreSQL; revisão final dos testes, evidências, cobertura e documentação consolidada por Maria Eduarda, Avaliação de desempenho e análise estática.| E01 (#28), E02 (#36) e E03 (#61)|
+| Luan Milian Martins | Revisão dos relacionamentos e consultas do banco; validação da persistência de treinos, pagamentos e histórico, Procedimento de carga técnica do histórico e seus testes. | L01 (#29), L02 (#31) e L03 (#60)|
 
 ### Acompanhamento por integrante, funcionalidade e testes
 
 | Aluno | Funcionalidade ou contribuição sob sua responsabilidade | Links dos testes e contribuições |
 |---|---|---|
-| Millena Ferreira Rodrigues | Persistência PostgreSQL e interfaces de membros, treinos, login e histórico. | [README v1](https://github.com/Miaunisul/Vigor/pull/2), [Organiza diagramas e modelos de dados](https://github.com/Miaunisul/Vigor/pull/19), [Consolida arquitetura e BD](https://github.com/Miaunisul/Vigor/pull/22) e [Persistência PostgreSQL](https://github.com/Miaunisul/Vigor/pull/26). |
-| Maria Eduarda Souza dos Santos Ferreira | Requisitos, protótipo, regras de CPF e revisão dos critérios e casos de teste. Na D05, implementação das telas de registro, listagem e consulta de pagamentos por membro, com validações, testes e evidências. | [RFs, RNFs, RNs e CAs](https://github.com/Miaunisul/Vigor/pull/16), [Protótipo](https://github.com/Miaunisul/Vigor/pull/17), [Alinhamento de regras e validação de CPF](https://github.com/Miaunisul/Vigor/pull/37), [Revisão documental D04](https://github.com/Miaunisul/Vigor/pull/48), [Plano de testes](docs/testing/plano-de-testes.md), [Critérios de aceitação](docs/requirements/criterios-de-aceite.md) e [CI da D05](https://github.com/Miaunisul/Vigor/actions/runs/44972713889). Implementação e testes de pagamentos no [PR da D05 #49](https://github.com/Miaunisul/Vigor/pull/49). |
-| Emely Santos da Silveira | Validação de CPF pelo fluxo HTTP integrado ao PostgreSQL, consolidação e revisão final da qualidade. | [Validação de CPF pelo fluxo HTTP](https://github.com/Miaunisul/Vigor/pull/39). |
-| Luan Milian Martins | Relacionamentos, consultas e persistência de treinos, pagamentos e histórico. | [Validação de relacionamentos e consultas](https://github.com/Miaunisul/Vigor/pull/38). |
+| Millena Ferreira Rodrigues | Persistência PostgreSQL e interfaces de membros, treinos, login e histórico. | [README v1](https://github.com/Miaunisul/Vigor/pull/2), [Organiza diagramas e modelos de dados](https://github.com/Miaunisul/Vigor/pull/19), [Consolida arquitetura e BD](https://github.com/Miaunisul/Vigor/pull/22), [Persistência PostgreSQL](https://github.com/Miaunisul/Vigor/pull/26), [ Edição de membros — PR #42](https://github.com/Miaunisul/Vigor/pull/42), [Treinos — PR #46](https://github.com/Miaunisul/Vigor/pull/46), [Complementação de treinos — PR #52](https://github.com/Miaunisul/Vigor/pull/52), [Identidade visual de membros — PR #54](https://github.com/Miaunisul/Vigor/pull/54), [Login e histórico — PR #56](https://github.com/Miaunisul/Vigor/pull/56) e [Implementação de cadastro e histórico de atividades - PR #67](https://github.com/Miaunisul/Vigor/pull/67).|
+| Maria Eduarda Souza dos Santos Ferreira | Requisitos, protótipo, regras de CPF e revisão dos critérios e casos de teste. Na D05, implementação das telas de registro, listagem e consulta de pagamentos por membro, com validações, testes e evidências. | [RFs, RNFs, RNs e CAs](https://github.com/Miaunisul/Vigor/pull/16), [Protótipo](https://github.com/Miaunisul/Vigor/pull/17), [Alinhamento de regras e validação de CPF](https://github.com/Miaunisul/Vigor/pull/37), [Revisão documental D04](https://github.com/Miaunisul/Vigor/pull/48), [Plano de testes](docs/testing/plano-de-testes.md), [Critérios de aceitação](docs/requirements/criterios-de-aceite.md) e [CI da D05](https://github.com/Miaunisul/Vigor/actions/runs/44972713889). [Implementação e testes de pagamentos no PR da D05 #49](https://github.com/Miaunisul/Vigor/pull/49), [Responsabilidades e README — PR #44](https://github.com/Miaunisul/Vigor/pull/44), [Atualização do README — PR #51](https://github.com/Miaunisul/Vigor/pull/51) e [Consolidação documental D07 — PR #68](https://github.com/Miaunisul/Vigor/pull/68).|
+| Emely Santos da Silveira | Validação de CPF pelo fluxo HTTP integrado ao PostgreSQL, consolidação e revisão final da qualidade. | [Validação de CPF pelo fluxo HTTP](https://github.com/Miaunisul/Vigor/pull/39), [Revisão final E02 — PR #58](https://github.com/Miaunisul/Vigor/pull/58), [Desempenho e análise estática E03 — PR #65](https://github.com/Miaunisul/Vigor/pull/65), [Relatório E02](docs/testing/relatorio-e02.md) e [Relatório E03](docs/testing/relatorio-e03.md).|
+| Luan Milian Martins | Relacionamentos, consultas e persistência de treinos, pagamentos e histórico. | [Validação de relacionamentos e consultas](https://github.com/Miaunisul/Vigor/pull/38), [Testes de persistência — PR #41](https://github.com/Miaunisul/Vigor/pull/41), [Carga técnica L03 — issue #60](https://github.com/Miaunisul/Vigor/issues/60) e [Procedimento de carga técnica](docs/architecture/database/carga-tecnica-historico.md).|
 
 ### Testes automatizados e contribuições registradas
 
@@ -313,8 +320,8 @@ A tabela abaixo relaciona as contribuições de cada integrante aos arquivos de 
 |---|---|---|---|
 | Millena Ferreira Rodrigues | Testes unitários do serviço de membros e da validação e normalização de CPF. | [MembroServiceTest](src/test/java/br/edu/unisul/vigor/service/MembroServiceTest.java) e [CpfUtilsTest](src/test/java/br/edu/unisul/vigor/validation/CpfUtilsTest.java) | [Testes do serviço](https://github.com/Miaunisul/Vigor/commit/8af9db4), [normalização](https://github.com/Miaunisul/Vigor/commit/ca2d1b7), [dígitos verificadores](https://github.com/Miaunisul/Vigor/commit/7c84452) e [validação customizada](https://github.com/Miaunisul/Vigor/commit/cbb26cb). |
 | Maria Eduarda Souza dos Santos Ferreira | Revisão documental das regras e critérios. Na D05, criação dos testes de controller e renderização das telas de pagamentos; complementação dos testes existentes do serviço e da integração PostgreSQL para listagem, validações e ordenação, preservando as contribuições anteriores. | [PagamentoControllerTest](src/test/java/br/edu/unisul/vigor/controller/PagamentoControllerTest.java), [PagamentoTemplateRenderingTest](src/test/java/br/edu/unisul/vigor/controller/PagamentoTemplateRenderingTest.java), [PagamentoServiceTest](src/test/java/br/edu/unisul/vigor/service/PagamentoServiceTest.java) e [PagamentoPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/PagamentoPostgresIntegrationTest.java). | [PR de alinhamento documental do CPF](https://github.com/Miaunisul/Vigor/pull/37). [Implementação e testes de pagamentos — PR #49](https://github.com/Miaunisul/Vigor/pull/49). |
-| Emely Santos da Silveira | Teste integrado de CPF pelo fluxo HTTP com PostgreSQL e ajustes na aplicação das migrations na suíte de integração. | [MembroCpfHttpPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/controller/MembroCpfHttpPostgresIntegrationTest.java) e [MembroCpfPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/MembroCpfPostgresIntegrationTest.java). | [Teste HTTP integrado](https://github.com/Miaunisul/Vigor/commit/fd84999) e [ajuste das migrations](https://github.com/Miaunisul/Vigor/commit/dbb477e). |
-| Luan Milian Martins | Complementação dos testes de consultas por identificador, por membro e de isolamento entre membros; ajuste da configuração Flyway nos testes de integração. | [HistoricoAtividadePostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/HistoricoAtividadePostgresIntegrationTest.java), [PagamentoPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/PagamentoPostgresIntegrationTest.java) e [TreinoPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/TreinoPostgresIntegrationTest.java). | [Complementação das consultas](https://github.com/Miaunisul/Vigor/commit/70910f6) e [configuração Flyway](https://github.com/Miaunisul/Vigor/commit/b5a4bb3). |
+| Emely Santos da Silveira | Teste integrado de CPF pelo fluxo HTTP com PostgreSQL e ajustes na aplicação das migrations na suíte de integração, Complementação de testes HTTP autenticados na E02 e avaliação de desempenho na E03. | [MembroCpfHttpPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/controller/MembroCpfHttpPostgresIntegrationTest.java) e [MembroCpfPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/MembroCpfPostgresIntegrationTest.java), [RevisaoFinalHttpPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/controller/RevisaoFinalHttpPostgresIntegrationTest.java) e [DesempenhoConsultasPostgresIT](src/test/java/br/edu/unisul/vigor/controller/DesempenhoConsultasPostgresIT.java). | [Teste HTTP integrado](https://github.com/Miaunisul/Vigor/commit/fd84999) e [ajuste das migrations](https://github.com/Miaunisul/Vigor/commit/dbb477e), [E02 — PR #58](https://github.com/Miaunisul/Vigor/pull/58) e [E03 — PR #65](https://github.com/Miaunisul/Vigor/pull/65).|
+| Luan Milian Martins | Complementação dos testes de consultas por identificador, por membro e de isolamento entre membros; ajuste da configuração Flyway nos testes de integração, Testes do serviço, do runner e da integração PostgreSQL da carga técnica do histórico. | [HistoricoAtividadePostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/HistoricoAtividadePostgresIntegrationTest.java), [PagamentoPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/PagamentoPostgresIntegrationTest.java) e [TreinoPostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/TreinoPostgresIntegrationTest.java), [CargaHistoricoAtividadeServiceTest](src/test/java/br/edu/unisul/vigor/service/CargaHistoricoAtividadeServiceTest.java), [CargaHistoricoAtividadeRunnerTest](src/test/java/br/edu/unisul/vigor/config/CargaHistoricoAtividadeRunnerTest.java) e [CargaHistoricoAtividadePostgresIntegrationTest](src/test/java/br/edu/unisul/vigor/repository/CargaHistoricoAtividadePostgresIntegrationTest.java). | [Complementação das consultas](https://github.com/Miaunisul/Vigor/commit/70910f6) e [configuração Flyway](https://github.com/Miaunisul/Vigor/commit/b5a4bb3), [Persistência — PR #41](https://github.com/Miaunisul/Vigor/pull/41) e [Carga técnica L03 — issue #60](https://github.com/Miaunisul/Vigor/issues/60).|
 
 Os resultados das verificações estão registrados em [Evidências de testes](docs/testing/evidencias.md).
 
@@ -337,3 +344,5 @@ Este projeto está licenciado sob a Licença MIT. Consulte o arquivo [LICENSE](L
 
 - [Relatório de evidências de testes e CI](docs/testing/evidencias.md)
 - [Workflow da integração contínua](.github/workflows/ci.yml)
+- [Revisão final E02](docs/testing/relatorio-e02.md)
+- [Desempenho e análise estática E03](docs/testing/relatorio-e03.md)
