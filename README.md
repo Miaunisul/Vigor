@@ -129,11 +129,13 @@ A variável DB_PASSWORD deve existir somente no ambiente do terminal que inicia 
 
 ## Executar a aplicação
 
-Na raiz do repositório:
+Na raiz do repositório, com Java 21 instalado e o PostgreSQL em execução, confirme que o banco `vigor` está disponível conforme a configuração da aplicação.
+
+A senha solicitada como `DB_PASSWORD` é a senha do usuário do PostgreSQL. Ela não é a senha do funcionário utilizada na tela de login.
 
 **Windows PowerShell:**
 
-~~~powershell
+```powershell
 $secure = Read-Host "DB_PASSWORD" -AsSecureString
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
@@ -144,53 +146,67 @@ try {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
     $secure.Dispose()
 }
-~~~
+```
 
-**Linux ou macOS (Bash):**
+**Bash, incluindo Git Bash no Windows:**
 
-~~~bash
-read -rsp "DB_PASSWORD: " DB_PASSWORD
-printf '\n'
-export DB_PASSWORD
-./mvnw spring-boot:run
-status=$?
-unset DB_PASSWORD
-exit "$status"
-~~~
+```bash
+(
+    read -rsp "DB_PASSWORD: " DB_PASSWORD
+    printf '\n'
+    export DB_PASSWORD
+    ./mvnw spring-boot:run
+    status=$?
+    unset DB_PASSWORD
+    exit "$status"
+)
+```
 
-Após iniciar, acesse http://localhost:8080/login. Entre com o login e a senha de um funcionário provisionado. O login válido redireciona para /membros.
+Após a inicialização, acesse http://localhost:8080/login. Entre com o login e a senha de um funcionário cadastrado no banco utilizado pela aplicação. O login válido redireciona para `/membros`.
+
+Mantenha o terminal aberto enquanto utiliza a aplicação. Para encerrá-la, pressione `Ctrl+C`.
+
+Se a inicialização informar que a porta 8080 já está em uso, encerre a instância anterior da aplicação antes de iniciar outra.
 
 ## Acesso administrativo inicial
 
-O funcionário administrador inicial provisionado no banco local é:
+O funcionário abaixo foi provisionado em um banco local utilizado durante o desenvolvimento:
 
 | Campo | Valor |
 |---|---|
 | Nome | Funcionário 1 |
 | Cargo | Administrador |
 | Login | funcionariovigor@gmail.com |
-| ID no banco local | 182 |
+| ID naquele banco local | 182 |
 
-A senha foi definida localmente durante o provisionamento e deve ser mantida em segredo. Ela não está neste README nem deve ser incluída no código, em arquivos de configuração ou nos commits.
+Esse registro é uma referência do ambiente em que foi criado. Clonar o repositório, aplicar as migrations ou executar os testes não cria automaticamente esse funcionário em outro banco.
 
-### Provisionar outros funcionários administradores
+Em uma instalação com banco vazio, é necessário provisionar um funcionário antes do primeiro acesso. O identificador é gerado pelo banco e pode ser diferente de `182`.
 
-O sistema não oferece cadastro público de funcionários. O provisionamento é uma operação administrativa, feita somente por uma pessoa autorizada com acesso ao PostgreSQL:
+A senha foi definida localmente durante o provisionamento. Ela não está neste README e não deve ser incluída no código, em arquivos de configuração ou nos commits. As credenciais de outro ambiente só funcionarão se houver um funcionário correspondente cadastrado no banco acessado pela aplicação.
 
-1. Solicite a senha em um terminal com entrada oculta, confirme-a e mantenha-a apenas em memória.
-2. Gere o hash usando o PasswordEncoder configurado pela aplicação (BCryptPasswordEncoder).
-3. Em uma transação, confirme a unicidade de lower(btrim(login)) e faça um INSERT parametrizado somente nas colunas nome, cargo, login e senha_hash da tabela funcionarios.
-4. Confirme a transação apenas após o INSERT bem-sucedido; em caso de erro, faça rollback.
+### Provisionar o primeiro funcionário ou outros funcionários
+
+O sistema não oferece cadastro público de funcionários. O provisionamento é uma operação administrativa, realizada por uma pessoa autorizada com acesso ao PostgreSQL, após a criação da tabela `funcionarios` pelas migrations:
+
+1. Defina nome, cargo e login do funcionário.
+2. Solicite a senha em um terminal com entrada oculta, confirme-a e mantenha-a apenas em memória.
+3. Gere o hash usando o PasswordEncoder configurado pela aplicação (`BCryptPasswordEncoder`).
+4. Em uma transação, confirme a unicidade de `lower(btrim(login))` e faça um INSERT parametrizado somente nas colunas `nome`, `cargo`, `login` e `senha_hash` da tabela `funcionarios`. O identificador deve ser gerado automaticamente.
+5. Confirme a transação somente após o INSERT bem-sucedido; em caso de erro, faça rollback.
+6. Acesse `/login` com o login e a senha definidos para esse funcionário.
 
 Nunca grave a senha em texto puro ou o hash em um arquivo, argumento de processo, histórico do shell, log ou commit. O hash BCrypt é persistido apenas no banco para a autenticação.
 
+As etapas acima descrevem o procedimento administrativo. Não representam um comando automático de criação de usuário disponibilizado por esta seção. A preparação do primeiro acesso em um banco novo depende desse provisionamento.
+
 ## Testes e cobertura
 
-Os testes automatizados podem ser executados com:
+Os testes automatizados podem ser executados na raiz do repositório.
 
 **Windows PowerShell:**
 
-~~~powershell
+```powershell
 $secure = Read-Host "DB_PASSWORD" -AsSecureString
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
@@ -201,21 +217,39 @@ try {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
     $secure.Dispose()
 }
-~~~
+```
 
-**Linux ou macOS (Bash):**
+**Bash, incluindo Git Bash no Windows:**
 
-~~~bash
-read -rsp "DB_PASSWORD: " DB_PASSWORD
-printf '\n'
-export DB_PASSWORD
-./mvnw clean verify
-status=$?
-unset DB_PASSWORD
-exit "$status"
-~~~
+```bash
+(
+    read -rsp "DB_PASSWORD: " DB_PASSWORD
+    printf '\n'
+    export DB_PASSWORD
+    ./mvnw clean verify
+    status=$?
+    unset DB_PASSWORD
+    exit "$status"
+)
+```
 
-verify executa os testes, gera os relatórios JaCoCo e avalia o quality gate de pelo menos 75% de cobertura de instruções. Relatórios: target/site/jacoco/index.html (HTML) e target/site/jacoco/jacoco.xml (XML). Os testes de integração PostgreSQL precisam de um banco acessível e de DB_PASSWORD; os que usam a anotação EnabledIfEnvironmentVariable são habilitados por essa variável.
+`verify` executa os testes, gera os relatórios JaCoCo e avalia o limite mínimo de 75% de cobertura de instruções.
+
+Os relatórios ficam em:
+
+- `target/site/jacoco/index.html`: relatório HTML.
+- `target/site/jacoco/jacoco.xml`: relatório XML.
+
+Os testes de integração PostgreSQL precisam de um banco acessível e da configuração de conexão correspondente. Os testes condicionados por `EnabledIfEnvironmentVariable` dependem da presença de `DB_PASSWORD`. Confira também a quantidade de testes ignorados no resultado da execução.
+
+Utilize um banco destinado a testes, conforme a documentação de ambientes, pois os testes de integração podem preparar e remover dados.
+
+Para incluir o relatório PMD, acrescente `-Panalise-estatica` ao comando Maven dos exemplos:
+
+- PowerShell: `.\mvnw.cmd clean verify -Panalise-estatica`.
+- Bash: `./mvnw clean verify -Panalise-estatica`.
+
+Os resultados e as limitações das execuções estão registrados em [Evidências de testes](docs/testing/evidencias.md) e no [Relatório E03](docs/testing/relatorio-e03.md).
 
 ### Testes presentes
 
