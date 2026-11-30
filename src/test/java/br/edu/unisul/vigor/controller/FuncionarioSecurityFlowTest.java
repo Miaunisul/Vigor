@@ -3,6 +3,7 @@ package br.edu.unisul.vigor.controller;
 import br.edu.unisul.vigor.config.FuncionarioAuthenticationProvider;
 import br.edu.unisul.vigor.config.FuncionarioSecurityConfiguration;
 import br.edu.unisul.vigor.config.FuncionarioViewModelAdvice;
+import br.edu.unisul.vigor.model.Membro;
 import br.edu.unisul.vigor.security.FuncionarioPrincipal;
 import br.edu.unisul.vigor.service.FuncionarioService;
 import br.edu.unisul.vigor.service.HistoricoAtividadeService;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -113,6 +115,35 @@ class FuncionarioSecurityFlowTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", "/login"));
         verify(funcionarioService).autenticarFuncionario("camila", "senha-correta");
+    }
+
+    @Test
+    void cadastroDeAtividadeRespondeNaRotaCorretaERenderizaMembrosEFuncionario()
+            throws Exception {
+        when(funcionarioService.autenticarFuncionario("camila", "senha-correta"))
+                .thenReturn(Optional.of(new FuncionarioPrincipal(
+                        7L, "Camila Martins", "Administradora", "camila")));
+        Membro membro = new Membro();
+        membro.setNome("Ana Beatriz Costa");
+        ReflectionTestUtils.setField(membro, "id", 12L);
+        when(membroService.listarTodos()).thenReturn(List.of(membro));
+
+        var resultadoLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("login", "camila")
+                        .param("senha", "senha-correta"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        MockHttpSession sessao = (MockHttpSession) resultadoLogin.getRequest().getSession(false);
+
+        mockMvc.perform(get("/atividades/nova").session(sessao))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Registrar atividade")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Dados da atividade")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "Ana Beatriz Costa — ID 12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Camila Martins")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("readonly")));
     }
 
     @Test

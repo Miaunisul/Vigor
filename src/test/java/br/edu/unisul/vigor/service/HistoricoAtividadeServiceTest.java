@@ -15,6 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -179,6 +183,35 @@ class HistoricoAtividadeServiceTest {
 
         assertSame(esperadas, historicoService.consultar(10L, null, null, null));
         verify(historicoRepository).findAll(any(Specification.class));
+    }
+
+    @Test
+    void consultaHistoricoPaginadoMantendoMembroEPeriodoNaConsultaDoRepositorio() {
+        LocalDate inicio = LocalDate.of(2026, 11, 1);
+        LocalDate fim = LocalDate.of(2026, 11, 30);
+        PageRequest pageable = PageRequest.of(1, 10);
+        Page<HistoricoAtividade> esperada = new PageImpl<>(List.of(), pageable, 12);
+        when(membroRepository.existsById(10L)).thenReturn(true);
+        when(historicoRepository.findAll(any(Specification.class),
+                org.mockito.ArgumentMatchers.eq(pageable))).thenReturn(esperada);
+
+        Page<HistoricoAtividade> resultado = historicoService.consultarPaginado(
+                10L, "Ana", inicio, fim, pageable);
+
+        assertSame(esperada, resultado);
+        verify(historicoRepository).findAll(any(Specification.class),
+                org.mockito.ArgumentMatchers.eq(pageable));
+    }
+
+    @Test
+    void consultaExistenciaDeAtividadesDoMembroSemCarregarSeuHistorico() {
+        when(membroRepository.existsById(10L)).thenReturn(true);
+        when(historicoRepository.existsByMembro_Id(10L)).thenReturn(false);
+
+        assertFalse(historicoService.possuiAtividadesPorMembro(10L));
+
+        verify(historicoRepository).existsByMembro_Id(10L);
+        verify(historicoRepository, never()).findByMembro_IdOrderByDataAtividadeDescIdDesc(10L);
     }
 
     @Test

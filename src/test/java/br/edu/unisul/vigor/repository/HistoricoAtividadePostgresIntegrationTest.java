@@ -12,6 +12,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -242,6 +245,62 @@ class HistoricoAtividadePostgresIntegrationTest {
         assertEquals(Set.of(atividadeDoOutro.getId()), idsDasAtividades(doOutro));
         assertTrue(doOutro.stream().allMatch(item -> item.getMembro().getId().equals(outro.getId())));
         assertTrue(historicoService.consultar(cadastrado.getId(), "", null, null).isEmpty());
+    }
+
+    @Test
+    void consultaPaginadaNoPostgresIsolaMembroEIncluiDatasLimiteDoPeriodo() {
+        Membro ana = criarMembroTransitorio();
+        Membro bruno = criarMembroTransitorio();
+        Membro semAtividades = criarMembroTransitorio();
+        Funcionario funcionario = funcionarioParaTeste();
+        LocalDate inicio = LocalDate.of(2026, 11, 10);
+        LocalDate fim = LocalDate.of(2026, 11, 11);
+        var idsNoPeriodo = new java.util.HashSet<Long>();
+
+        idsNoPeriodo.add(historicoService.registrar(
+                atividadeValida(inicio, "Na data inicial"), ana.getId(), funcionario.getId()).getId());
+        for (int indice = 0; indice < 10; indice++) {
+            idsNoPeriodo.add(historicoService.registrar(
+                    atividadeValida(inicio, "Atividade intermediária " + indice),
+                    ana.getId(), funcionario.getId()).getId());
+        }
+        idsNoPeriodo.add(historicoService.registrar(
+                atividadeValida(fim, "Na data final"), ana.getId(), funcionario.getId()).getId());
+        historicoService.registrar(
+                atividadeValida(inicio, "Atividade de Bruno"), bruno.getId(), funcionario.getId());
+        historicoService.registrar(
+                atividadeValida(inicio.minusDays(1), "Antes do período"), ana.getId(), funcionario.getId());
+        historicoService.registrar(
+                atividadeValida(fim.plusDays(1), "Depois do período"), ana.getId(), funcionario.getId());
+        historicoRepository.flush();
+        entityManager.clear();
+
+        Page<HistoricoAtividade> primeiraPagina = historicoService.consultarPaginado(
+                ana.getId(), "", inicio, fim, PageRequest.of(0, 10));
+        Page<HistoricoAtividade> segundaPagina = historicoService.consultarPaginado(
+                ana.getId(), "", inicio, fim, PageRequest.of(1, 10));
+        Page<HistoricoAtividade> paginaDeBruno = historicoService.consultarPaginado(
+                bruno.getId(), "", inicio, fim, PageRequest.of(0, 10));
+        Page<HistoricoAtividade> paginaVazia = historicoService.consultarPaginado(
+                semAtividades.getId(), "", inicio, fim, PageRequest.of(0, 10));
+
+        var retornadas = new java.util.ArrayList<HistoricoAtividade>();
+        retornadas.addAll(primeiraPagina.getContent());
+        retornadas.addAll(segundaPagina.getContent());
+        assertEquals(2, primeiraPagina.getTotalPages());
+        assertEquals(10, primeiraPagina.getNumberOfElements());
+        assertEquals(2, segundaPagina.getNumberOfElements());
+        assertEquals(idsNoPeriodo, idsDasAtividades(retornadas));
+        assertTrue(retornadas.stream().allMatch(item -> item.getMembro().getId().equals(ana.getId())));
+        assertTrue(retornadas.stream().allMatch(item ->
+                !item.getDataAtividade().isBefore(inicio) && !item.getDataAtividade().isAfter(fim)));
+        assertTrue(retornadas.stream().anyMatch(item -> item.getAtividade().equals("Na data inicial")));
+        assertTrue(retornadas.stream().anyMatch(item -> item.getAtividade().equals("Na data final")));
+        assertFalse(retornadas.stream().anyMatch(item -> item.getAtividade().equals("Atividade de Bruno")));
+        assertEquals(1, paginaDeBruno.getTotalElements());
+        assertTrue(paginaDeBruno.getContent().stream()
+                .allMatch(item -> item.getMembro().getId().equals(bruno.getId())));
+        assertTrue(paginaVazia.isEmpty());
     }
 
     @Test

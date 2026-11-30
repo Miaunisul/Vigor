@@ -21,6 +21,10 @@
 .tabela-atividades { padding: 0; overflow: hidden; }
 .tabela-atividades th, .tabela-atividades td { padding: 16px; }
 .tabela-atividades td:nth-child(4) { white-space: nowrap; }
+.paginacao-atividades { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 16px; }
+.paginacao-atividades a { color: var(--destaque); font-weight: 600; text-decoration: none; }
+.paginacao-atividades a:hover { text-decoration: underline; }
+.paginacao-atividades span { color: var(--auxiliar); font-size: 13px; }
 .nota-historico { margin-top: 18px; color: var(--auxiliar); font-size: 13px; }
 
 @media (max-width: 1150px) {
