@@ -16,11 +16,14 @@ Em 18/11/2026, na task L02 (Issue #31), os testes de integração de treinos, pa
 
 Em 20/11/2026, após a revisão do PR #41, o teste `servicoRejeitaStatusInvalidoSemPersistirPagamento` passou a usar um membro criado no próprio teste, e a tabela da seção 3 foi reorganizada para reunir as evidências EV01 a EV19 em ordem, com as subseções de detalhe da EV17 e da EV18 abaixo dela. Também foi registrada a execução #52 da CI, aprovada com 145 testes (EV20).
 
-Em 21/11/2026, na branch `feat/d05-interface-pagamentos`, foi executado `./mvnw clean verify` após a implementação das telas de registro e consulta de pagamentos. A suíte completa registrou 238 testes, sem falhas, erros ou ignorados. O JaCoCo analisou 21 classes e apresentou 83% de cobertura de instruções e 64% de branches, com aprovação do gate de instruções de 75%. Os resultados locais e as verificações manuais da D05 estão registrados nas evidências EV21 a EV24. A execução da CI correspondente a esta entrega ainda não foi registrada.
+Em 21/11/2026, na branch `feat/d05-interface-pagamentos`, foi executado `./mvnw clean verify` após a implementação das telas de registro e consulta de pagamentos. A suíte completa registrou 238 testes, sem falhas, erros ou ignorados. O JaCoCo analisou 21 classes e apresentou 83% de cobertura de instruções e 64% de branches, com aprovação do gate de instruções de 75%. Os resultados locais e as verificações manuais da D05 estão registrados nas evidências EV21 a EV24. A execução posterior da CI está registrada na seção “D05 — Validação após integração da develop e execução na CI”, ao final deste documento.
 
 Em 26/11/2026, na branch `feat/m09-validacao-referencias-membro`, a suíte focada de controller, serviço e renderização do M09 registrou 96 casos: 70 executados sem falhas ou erros e 26 ignorados. A execução local de `clean verify` com Maven 3.9.11 terminou com `BUILD SUCCESS`: 266 casos, 203 executados sem falhas ou erros e 63 ignorados. O JaCoCo mediu 83% de instruções (3.107/3.751), 66% de branches (249/378) e 83% de linhas (762/913); o gate de 75% de instruções passou. As classes de integração PostgreSQL, incluindo as duas classes do M09, foram ignoradas porque `DB_PASSWORD` não estava definida. Os resultados não comprovam os cenários no PostgreSQL.
 
 Em 26/11/2026, na task L03 (Issue #60), foi implementado o procedimento técnico de carga do histórico de atividades, documentado em [carga-tecnica-historico.md](../architecture/database/carga-tecnica-historico.md). Na branch `feat/l03-carga-tecnica-historico`, os 31 testes da carga e a suíte completa, com 312 testes, foram executados sem falhas, erros ou ignorados (EV27). A execução do procedimento pelo perfil `carga-historico`, com membro inexistente, foi rejeitada sem gravar registros (EV28). EV25 e EV26 registram a validação histórica da M09; EV27 e EV28 registram a L03. As duas séries permanecem identificadas separadamente nesta integração.
+
+As revisões posteriores E02 e E03 e a execução #119 na main estão consolidadas na seção 10. Esses registros complementam as evidências anteriores sem substituir seus resultados históricos. As limitações ainda existentes são registradas como limitações da entrega encerrada, sem compromisso de execução futura pela equipe.
+
 ## 3. Evidências de execução
 
 | ID | Verificação | CT/VN e cenário a registrar | Evidência esperada | Situação |
@@ -533,15 +536,17 @@ Atualizar este histórico conforme novas evidências forem produzidas.
 
 ## 9. Situação do documento
 
-Os resultados do build, dos testes automatizados, da medição JaCoCo, da primeira execução da CI e da validação de persistência PostgreSQL da task L07, incluindo a complementação de 16/11/2026, estão registrados. A falha da CI nas execuções #35 a #37 está registrada com a causa identificada; após a correção, as execuções #38 e #39 concluíram com sucesso. A seção 4 associa os testes automatizados aos CT relacionados, sem substituir a execução individual dos CT. A EV17 registra os cenários de cadastro e validação de CPF executados por HTTP. As demais verificações funcionais e de usabilidade seguem pendentes até a execução individual.
+Este documento preserva o histórico das execuções, incluindo resultados aprovados, falhas identificadas, correções e verificações parciais.
 
-A EV18 registra a validação de persistência e consultas de treinos, pagamentos e histórico de atividades da task L02.
+As execuções iniciais, a validação de persistência, os testes HTTP de CPF, a D05, a M09 e a L03 permanecem registradas nas respectivas evidências EV01–EV29. As falhas históricas da CI nas execuções #35 a #37 e sua correção nas execuções #38 e #39 foram preservadas.
 
-A EV20 registra a execução da CI do PR #41, da task L02.
+A CI da D05 está registrada na seção “D05 — Validação após integração da develop e execução na CI”. A E02 complementa a autenticação integrada, os fluxos funcionais, a avaliação parcial de usabilidade e a persistência de membro e pagamento após reinício. A E03 registra desempenho e análise estática. A seção 10 consolida essas referências e a execução #119 na main.
 
-As evidências EV27 e EV28 registram a carga técnica do histórico da task L03, associada aos CA28 e CA29 pelos CT23 e CT24.
+As situações antigas de pendência presentes em registros datados descrevem o estado daquela execução. Devem ser interpretadas em conjunto com as complementações posteriores. Por exemplo, EV25/EV26 registram testes PostgreSQL ignorados na execução da M09; EV29 registra a execução integrada posterior sem testes ignorados.
 
-As evidências EV21 a EV24 registram a validação local da interface de pagamentos na D05, incluindo testes automatizados, cobertura e verificações manuais específicas. Essas verificações atualizam parcialmente as pendências funcionais mencionadas acima, sem declarar aprovação de todos os CT/VN ou da avaliação completa de usabilidade. A CI e a integração com autenticação desta entrega ainda precisam de evidências próprias.
+A aprovação da suíte automatizada e do limite JaCoCo não significa aprovação integral de todos os CT/VN. As limitações finais estão descritas no plano de testes, na matriz e nos relatórios E02/E03.
+
+A entrega acadêmica foi encerrada. As verificações não realizadas e os avisos restantes são mantidos por transparência e rastreabilidade, sem compromisso de execução futura pela equipe.
 
 ## D05 — Validação após integração da develop e execução na CI
 
@@ -562,3 +567,135 @@ O upload do relatório JaCoCo foi concluído com sucesso, incluindo 76 arquivos.
 O log confirma a aprovação do limite configurado de 75% de cobertura de instruções, mas não apresenta o percentual exato desta execução. Os percentuais registrados anteriormente em EV22 permanecem vinculados à execução correspondente.
 
 Esta evidência confirma a execução automatizada após o merge e na CI. Não representa aprovação automática dos cenários manuais, da autenticação integrada ou de todos os critérios de aceite.
+
+## 10. Consolidação das evidências da entrega final — D07
+
+Esta seção reúne referências a resultados já produzidos pelas atividades de implementação e validação. A consolidação documental não representa nova execução dos testes e não altera a autoria dos resultados.
+
+### 10.1. Resumo das evidências complementares
+
+| ID | Verificação | Resultado registrado | Referência |
+|---|---|---|---|
+| EV30 | Revisão final E02: testes e fluxos funcionais | 281 testes aprovados na CI #101, sem falhas, erros ou ignorados; limite JaCoCo aprovado. A revisão registra cenários HTTP autenticados, verificações de interface e reinício real da aplicação. | [Relatório E02](relatorio-e02.md) e [CI #101](https://github.com/Miaunisul/Vigor/actions/runs/45170884447) |
+| EV31 | Avaliação de desempenho E03 | Um teste de avaliação executado por seleção explícita, com 160 amostras de oito consultas em dois volumes, de 50 e 500 membros. Ambiente e resultados documentados, sem carga concorrente e sem meta numérica de tempo definida. | [Relatório E03](relatorio-e03.md), [medições](e03/medicoes.csv) e [resumo das consultas](e03/resumo-consultas.csv) |
+| EV32 | Análise estática, cobertura e CI da E03 | PMD: redução de 31 para 30 avisos, sem erros de análise/configuração. Execução local: 327 testes aprovados e 3.473/3.923 instruções cobertas, equivalentes a 88,53%. CI #115: 327 testes aprovados e limite JaCoCo aprovado. | [Relatório E03](relatorio-e03.md), [registro local](e03/execucao-local.txt), [contadores de cobertura](e03/cobertura-local.csv) e [CI #115](https://github.com/Miaunisul/Vigor/actions/runs/46197547886) |
+| EV33 | CI da main após o PR #66 | Execução #119, commit 7aeffb8: 327 testes, zero falhas, zero erros e zero ignorados; BUILD SUCCESS; limite JaCoCo aprovado e relatório PMD gerado. | [Commit avaliado](https://github.com/Miaunisul/Vigor/commit/7aeffb88adda55ad57ece63b5271d8dfd4ff8a11), [PR #66](https://github.com/Miaunisul/Vigor/pull/66) e execução #119 identificada no GitHub Actions. |
+
+### 10.2. EV30 — Revisão final E02
+
+- **Responsável pela revisão:** Emely Santos da Silveira.
+- **Atividade:** E02, issue #36.
+- **PR:** [#58](https://github.com/Miaunisul/Vigor/pull/58).
+- **Relatório:** [relatorio-e02.md](relatorio-e02.md).
+- **CI de referência:** [execução #101](https://github.com/Miaunisul/Vigor/actions/runs/45170884447), em 23/11/2026.
+- **Resultado:** 281 testes, sem falhas, erros ou ignorados, com aprovação do limite JaCoCo.
+
+A E02 acrescentou 24 cenários em `RevisaoFinalHttpPostgresIntegrationTest`, incluindo proteção de rotas sem autenticação, credenciais inválidas, logout, registro de pagamento com atribuição de PAGO, rejeição de entradas inválidas e validação de referências.
+
+Os percursos de interface estão identificados como E02-UI01 a E02-UI10 no relatório. Entre as verificações registradas:
+
+- Login inválido e válido, identificação do funcionário e logout.
+- Cadastro de membro, rejeição de CPF inválido, edição e conferência dos dados.
+- Cadastro e consulta de treino, incluindo ausência de resultados.
+- Registro e consulta de pagamentos, preservação da seleção e ação de limpar.
+- Consulta do histórico, ausência de atividades e rejeição de período invertido.
+- Bloqueio de exclusão de membro com vínculos.
+- Encerramento e nova inicialização da aplicação, com nova autenticação e comparação dos dados de membro e pagamento.
+
+Essas evidências complementam os CTs e VNs relacionados no relatório. Não comprovam integralmente todas as combinações de entradas, todos os percursos manuais ou uma avaliação completa de usabilidade.
+
+### 10.3. EV31 — Desempenho E03
+
+- **Responsável pela avaliação:** Emely Santos da Silveira.
+- **Atividade:** E03, issue #61.
+- **PR:** [#65](https://github.com/Miaunisul/Vigor/pull/65).
+- **Requisito e verificação:** RNF02 / VN02.
+- **Teste:** `DesempenhoConsultasPostgresIT`.
+- **Relatório:** [relatorio-e03.md](relatorio-e03.md).
+
+A avaliação registrou oito consultas em conjuntos de 50 e 500 membros, totalizando 160 amostras. O teste de desempenho foi executado explicitamente e não integra a contagem dos 327 testes da suíte funcional padrão.
+
+Os dados foram preparados em ambiente de avaliação isolado. A configuração, o preparo dos dados, os tempos medidos e a análise estão documentados no relatório e nos arquivos:
+
+- [Medições](e03/medicoes.csv).
+- [Resumo das consultas](e03/resumo-consultas.csv).
+
+O resultado se limita ao ambiente e aos volumes avaliados. Não há meta numérica de tempo de resposta definida pelo RNF02, e a avaliação não comprova comportamento sob carga concorrente ou volumes superiores.
+
+### 10.4. EV32 — Análise estática e cobertura E03
+
+- **Ferramenta:** PMD 7.17.0, por meio do Maven PMD Plugin 3.28.0.
+- **Perfil Maven:** `analise-estatica`.
+- **Conjunto de regras:** [config/pmd/ruleset.xml](../../config/pmd/ruleset.xml).
+- **Requisito e verificação:** RNF05 / VN05.
+- **Relatório:** [relatorio-e03.md](relatorio-e03.md).
+
+A análise considerou 32 arquivos Java de produção. O resultado inicial apresentou 31 avisos. A correção da captura genérica de exceção na conversão de data em `TreinoController` reduziu o total para 30.
+
+| Verificação | Resultado |
+|---|---|
+| PMD inicial | 31 avisos |
+| PMD após a correção | 30 avisos |
+| Erros de análise/configuração na execução final | 0 |
+| Suíte funcional da execução local E03 | 327 testes; 0 falhas; 0 erros; 0 ignorados |
+| Cobertura de instruções da execução local E03 | 3.473/3.923, equivalentes a 88,53% |
+| Limite JaCoCo | Mínimo de 75% de instruções aprovado |
+| CI #115 | 327 testes aprovados; limite JaCoCo aprovado; PMD com 30 avisos |
+
+Evidências preservadas:
+
+- [PMD antes da correção](e03/pmd-antes.csv).
+- [PMD depois da correção](e03/pmd-depois.csv).
+- [Registro da execução local](e03/execucao-local.txt).
+- [Contadores JaCoCo](e03/cobertura-local.csv).
+- [CI #115](https://github.com/Miaunisul/Vigor/actions/runs/46197547886).
+
+Os 30 avisos restantes não equivalem automaticamente a 30 defeitos funcionais confirmados. Eles incluem ocorrências de complexidade, literais repetidos e oportunidades de manutenção.
+
+O PMD gera relatórios, mas os avisos não constituem um gate bloqueante por quantidade. O gate JaCoCo de 75% de instruções é uma verificação distinta. Portanto, BUILD SUCCESS não significa ausência de avisos de análise estática.
+
+A ferramenta utilizada foi PMD; não se declara resultado de SonarCloud.
+
+### 10.5. EV33 — Execução #119 na main
+
+A captura e o log da entrega identificam:
+
+- **Workflow:** CI - VIGOR.
+- **Execução:** #119.
+- **Branch:** main.
+- **Integração:** PR #66.
+- **Commit:** `7aeffb88adda55ad57ece63b5271d8dfd4ff8a11`.
+- **Conclusão registrada pelo Maven:** 29/11/2026 às 02:46:32 UTC, equivalente a 28/11/2026 às 23:46:32 no horário de Brasília.
+- **Tempo total do Maven:** 54,411 segundos.
+
+Trecho do resultado:
+
+~~~text
+Tests run: 327, Failures: 0, Errors: 0, Skipped: 0
+All coverage checks have been met.
+PMD version: 7.17.0
+BUILD SUCCESS
+~~~
+
+O JaCoCo analisou 29 classes e aprovou o limite configurado de cobertura. O PMD gerou seu relatório. O resumo do workflow apresentou sucesso e dois artefatos.
+
+O log apresentado não informa o percentual exato de cobertura dessa execução. O percentual de 88,53% registrado na EV32 permanece atribuído à execução local da E03, cuja contagem está preservada em CSV.
+
+A execução #119 pode ser identificada no [GitHub Actions do projeto](https://github.com/Miaunisul/Vigor/actions) pelo número, pela branch, pelo PR e pelo commit informados. Não se presume que o número sequencial #119 seja o identificador numérico utilizado na URL da execução.
+
+Esses resultados validam a versão identificada. Não comprovam alterações realizadas depois desse commit.
+
+### 10.6. Limitações registradas no encerramento
+
+A entrega acadêmica foi encerrada. As limitações abaixo são preservadas como registro do que não foi comprovado integralmente, sem compromisso de execução futura pela equipe:
+
+- Combinações de campos ausentes, vazios e somente com espaços de CT02/CT07 não verificadas integralmente.
+- Avaliação visual de CT06 com base inteira sem membros e sessão autenticada não executada na E02.
+- Tela de detalhes do treino não aberta na avaliação visual E02.
+- Verificações administrativas e de dados do CT15 não comprovadas integralmente.
+- Avaliação de usabilidade sem execução integral de navegação por teclado, leitor de tela, diferentes navegadores e janela reduzida.
+- Carga válida pelo runner não registrada no banco local da L03, embora a carga válida tenha testes PostgreSQL aprovados.
+- Comparação detalhada após reinício concentrada nos registros de membro e pagamento identificados em E02-UI08.
+- Desempenho avaliado sem concorrência e nos volumes documentados.
+- Permanência de 30 avisos do PMD.
+- Associação individual entre todos os métodos automatizados e os CT/VN ainda passível de ampliação.
